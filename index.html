@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจัดคู่และบริหารการแข่งขันแบดมินตัน</title>
+    <style>
+        :root {
+            --primary: #0f766e;
+            --primary-hover: #115e59;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #cbd5e1;
+            --danger: #dc2626;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.5; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #64748b; margin-top: 0; margin-bottom: 20px; font-size: 0.95rem; }
+        .card { background: var(--card); border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        h2 { margin-top: 0; font-size: 1.25rem; color: var(--primary); border-bottom: 2px solid var(--bg); padding-bottom: 8px; }
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; }
+        input, select, textarea { padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        .hint { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+        .btn { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.2s; width: 100%; margin-top: 15px; }
+        .btn:hover { background: var(--primary-hover); }
+        .error-box { background: #fef2f2; border: 1px solid #fca5a5; color: var(--danger); padding: 12px; border-radius: 6px; margin-top: 15px; display: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid var(--border); padding: 10px; text-align: center; }
+        th { background: var(--primary); color: white; font-weight: 600; }
+        tr:nth-child(even) { background: #f8fafc; }
+        .rest-row td { background: #fffbeb; color: #92400e; font-size: 0.9rem; text-align: left; }
+        .hidden { display: none; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px; }
+        .stat-box { background: #f8fafc; border: 1px solid var(--border); padding: 10px; border-radius: 6px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏸 ระบบจัดคู่และบริหารการแข่งขันแบดมินตัน</h1>
+    <p class="subtitle">สุ่มจับคู่ยุติธรรม หมุนเวียนคู่หู-คู่แข่ง กระจายเวลาพัก และตรวจสอบความถูกต้องอัตโนมัติ</p>
+
+    <!-- ฟอร์มกรอกข้อมูล -->
+    <div class="card">
+        <h2>1. ข้อมูลสำหรับการจัดแข่งขัน (กรุณากรอกให้ครบถ้วน)</h2>
+        <div class="grid-form">
+            <div class="form-group">
+                <label>ประเภทการแข่งขัน *</label>
+                <select id="matchType" onchange="togglePlayerInputs()">
+                    <option value="">-- กรุณาเลือกประเภท --</option>
+                    <option value="MD">ชายคู่ (Men's Doubles)</option>
+                    <option value="WD">หญิงคู่ (Women's Doubles)</option>
+                    <option value="XD">คู่ผสม (Mixed Doubles)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>จำนวนสนาม (Courts) *</label>
+                <input type="number" id="numCourts" min="1" placeholder="เช่น 2">
+            </div>
+            <div class="form-group">
+                <label>จำนวนรอบ (Rounds) *</label>
+                <input type="number" id="numRounds" min="1" placeholder="เช่น 5">
+            </div>
+        </div>
+
+        <!-- ช่องกรอกผู้เล่นทั่วไป (MD / WD) -->
+        <div id="generalPlayersBox" class="form-group" style="margin-top: 15px; display: none;">
+            <label>รายชื่อผู้เล่น (คั่นด้วยจุลภาค , หรือขึ้นบรรทัดใหม่) *</label>
+            <textarea id="generalPlayers" rows="3" placeholder="เช่น A, B, C, D, E, F, G, H"></textarea>
+            <span class="hint">ต้องมีผู้เล่นอย่างน้อย 4 คน (หากไม่ลงตัว ระบบจะจัดเป็นผู้เล่นสำรอง/หมุนเวียนให้อัตโนมัติ)</span>
+        </div>
+
+        <!-- ช่องกรอกผู้เล่นคู่ผสม (XD) -->
+        <div id="mixedPlayersBox" class="grid-form" style="margin-top: 15px; display: none;">
+            <div class="form-group">
+                <label>รายชื่อผู้เล่นชาย *</label>
+                <textarea id="malePlayers" rows="3" placeholder="เช่น ชาย1, ชาย2, ชาย3, ชาย4"></textarea>
+            </div>
+            <div class="form-group">
+                <label>รายชื่อผู้เล่นหญิง *</label>
+                <textarea id="femalePlayers" rows="3" placeholder="เช่น หญิง1, หญิง2, หญิง3, หญิง4"></textarea>
+            </div>
+        </div>
+
+        <button class="btn" onclick="generateSchedule()">สุ่มจัดตารางการแข่งขัน</button>
+        <div id="errorBox" class="error-box"></div>
+    </div>
+
+    <!-- ส่วนแสดงผลลัพธ์ -->
+    <div id="resultSection" class="hidden">
+        <!-- ตารางการแข่งขัน -->
+        <div class="card">
+            <h2>2. ตารางการแข่งขัน</h2>
+            <table id="scheduleTable">
+                <thead>
+                    <tr>
+                        <th>รอบ</th>
+                        <th>สนาม</th>
+                        <th>ทีม A</th>
+                        <th>ทีม B</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- สถิติผู้เล่น -->
+        <div class="card">
+            <h2>3. สรุปจำนวนเกมและประวัติการลงสนาม (Match History)</h2>
+            <div id="playerStats" class="stats-grid"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function togglePlayerInputs() {
+        const type = document.getElementById('matchType').value;
+        document.getElementById('generalPlayersBox').style.display = (type === 'MD' || type === 'WD') ? 'flex' : 'none';
+        document.getElementById('mixedPlayersBox').style.display = (type === 'XD') ? 'grid' : 'none';
+        document.getElementById('errorBox').style.display = 'none';
+    }
+
+    function parseNames(text) {
+        return text.split(/[\n,]+/)
+            .map(s => s.trim())
+            .filter(s => s.length > 0);
+    }
+
+    function shuffle(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function pairKey(a, b) {
+        return [a, b].sort().join('||');
+    }
+
+    function showError(msg) {
+        const box = document.getElementById('errorBox');
+        box.innerText = msg;
+        box.style.display = 'block';
+        document.getElementById('resultSection').classList.add('hidden');
+    }
+
+    function generateSchedule() {
+        const type = document.getElementById('matchType').value;
+        const numCourts = parseInt(document.getElementById('numCourts').value);
+        const numRounds = parseInt(document.getElementById('numRounds').value);
+
+        if (!type) return showError('กรุณาเลือกประเภทการแข่งขัน (ชายคู่ / หญิงคู่ / คู่ผสม)');
+        if (!numCourts || numCourts < 1) return showError('กรุณาระบุจำนวนสนามให้ถูกต้อง (อย่างน้อย 1 สนาม)');
+        if (!numRounds || numRounds < 1) return showError('กรุณาระบุจำนวนรอบให้ถูกต้อง (อย่างน้อย 1 รอบ)');
+
+        let players = [];
+        let males = [], females = [];
+
+        if (type === 'XD') {
+            males = [...new Set(parseNames(document.getElementById('malePlayers').value))];
+            females = [...new Set(parseNames(document.getElementById('femalePlayers').value))];
+            if (males.length < 2 || females.length < 2) {
+                return showError('ประเภทคู่ผสมต้องมีผู้เล่นชายอย่างน้อย 2 คน และผู้หญิงอย่างน้อย 2 คน (ชื่อต้องไม่ซ้ำกัน)');
+            }
+            players = [...males, ...females];
+        } else {
+            players = [...new Set(parseNames(document.getElementById('generalPlayers').value))];
+            if (players.length < 4) {
+                return showError('ต้องมีรายชื่อผู้เล่นอย่างน้อย 4 คน (ชื่อต้องไม่ซ้ำกัน) จึงจะสามารถจัดคู่แข่งขันได้');
+            }
+        }
+
+        document.getElementById('errorBox').style.display = 'none';
+
+        const stats = {};
+        players.forEach(p => {
+            stats[p] = { games: 0, consecutive: 0, lastRound: -1, rested: 0 };
+        });
+        const partnerHistory = {};
+        const opponentHistory = {};
+        const schedule = [];
+
+        let duplicatePlayerInRound = 0;
+
+        for (let r = 1; r <= numRounds; r++) {
+            const roundMatches = [];
+            const usedInRound = new Set();
+
+            let maxMatchesPossible = (type === 'XD')
+                ? Math.min(numCourts, Math.floor(Math.min(males.length, females.length) / 2))
+                : Math.min(numCourts, Math.floor(players.length / 4));
+
+            const sortPriority = (list) => {
+                return shuffle(list).sort((a, b) => {
+                    if (stats[a].games !== stats[b].games) return stats[a].games - stats[b].games;
+                    if (stats[b].consecutive !== stats[a].consecutive) return stats[a].consecutive - stats[b].consecutive;
+                    return stats[a].lastRound - stats[b].lastRound;
+                });
+            };
+
+            let activePool = [];
+            if (type === 'XD') {
+                const needEach = maxMatchesPossible * 2;
+                const chosenM = sortPriority(males).slice(0, needEach);
+                const chosenF = sortPriority(females).slice(0, needEach);
+                activePool = { m: chosenM, f: chosenF };
+            } else {
+                const need = maxMatchesPossible * 4;
+                activePool = sortPriority(players).slice(0, need);
+            }
+
+            let bestAssignment = null;
+            let bestPenalty = Infinity;
+
+            const attempts = 250;
+            for (let t = 0; t < attempts; t++) {
+                let candidateMatches = [];
+                let penalty = 0;
+
+                if (type === 'XD') {
+                    const sm = shuffle(activePool.m);
+                    const sf = shuffle(activePool.f);
+                    for (let c = 0; c < maxMatchesPossible; c++) {
+                        const tA = [sm[c*2], sf[c*2]];
+                        const tB = [sm[c*2+1], sf[c*2+1]];
+                        candidateMatches.push({ court: c + 1, teamA: tA, teamB: tB });
+                    }
+                } else {
+                    const sp = shuffle(activePool);
+                    for (let c = 0; c < maxMatchesPossible; c++) {
+                        const tA = [sp[c*4], sp[c*4+1]];
+                        const tB = [sp[c*4+2], sp[c*4+3]];
+                        candidateMatches.push({ court: c + 1, teamA: tA, teamB: tB });
+                    }
+                }
+
+                candidateMatches.forEach(m => {
+                    const pA = pairKey(m.teamA[0], m.teamA[1]);
+                    const pB = pairKey(m.teamB[0], m.teamB[1]);
+                    penalty += (partnerHistory[pA] || 0) * 10;
+                    penalty += (partnerHistory[pB] || 0) * 10;
+
+                    m.teamA.forEach(a => {
+                        m.teamB.forEach(b => {
+                            const opp = pairKey(a, b);
+                            penalty += (opponentHistory[opp] || 0) * 3;
+                        });
+                    });
+                });
+
+                if (penalty < bestPenalty) {
+                    bestPenalty = penalty;
+                    bestAssignment = candidateMatches;
+                    if (penalty === 0) break;
+                }
+            }
+
+            bestAssignment.forEach(m => {
+                roundMatches.push(m);
+                const allFour = [...m.teamA, ...m.teamB];
+                allFour.forEach(p => {
+                    if (usedInRound.has(p)) duplicatePlayerInRound++;
+                    usedInRound.add(p);
+                    stats[p].games++;
+                    stats[p].consecutive = (stats[p].lastRound === r - 1) ? stats[p].consecutive + 1 : 1;
+                    stats[p].lastRound = r;
+                });
+
+                const pA = pairKey(m.teamA[0], m.teamA[1]);
+                const pB = pairKey(m.teamB[0], m.teamB[1]);
+                partnerHistory[pA] = (partnerHistory[pA] || 0) + 1;
+                partnerHistory[pB] = (partnerHistory[pB] || 0) + 1;
+
+                m.teamA.forEach(a => {
+                    m.teamB.forEach(b => {
+                        const opp = pairKey(a, b);
+                        opponentHistory[opp] = (opponentHistory[opp] || 0) + 1;
+                    });
+                });
+            });
+
+            const resting = players.filter(p => !usedInRound.has(p));
+            resting.forEach(p => {
+                stats[p].consecutive = 0;
+                stats[p].rested++;
+            });
+
+            schedule.push({ round: r, matches: roundMatches, resting });
+        }
+
+        // รันระบบตรวจสอบในหลังบ้านเท่านั้น (ไม่แสดงบนหน้าเว็บ)
+        runBackgroundAudit(stats, partnerHistory, opponentHistory, duplicatePlayerInRound);
+
+        // แสดงผลเฉพาะตารางและสถิติ
+        renderResults(schedule, stats);
+    }
+
+    function runBackgroundAudit(stats, partnerHistory, opponentHistory, dupInRound) {
+        const gamesArr = Object.values(stats).map(s => s.games);
+        const minG = Math.min(...gamesArr);
+        const maxG = Math.max(...gamesArr);
+        const dupPartners = Object.values(partnerHistory).filter(c => c > 1).length;
+        const dupOpponents = Object.values(opponentHistory).filter(c => c > 1).length;
+
+        console.log('[Audit Report - Background]', {
+            duplicatePlayerInRound: dupInRound,
+            minGames: minG,
+            maxGames: maxG,
+            gameDiff: maxG - minG,
+            duplicatePartners: dupPartners,
+            duplicateOpponents: dupOpponents
+        });
+    }
+
+    function renderResults(schedule, stats) {
+        const tbody = document.querySelector('#scheduleTable tbody');
+        tbody.innerHTML = '';
+
+        schedule.forEach(rObj => {
+            rObj.matches.forEach(m => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${rObj.round}</td>
+                    <td>${m.court}</td>
+                    <td>${m.teamA[0]} + ${m.teamA[1]}</td>
+                    <td>${m.teamB[0]} + ${m.teamB[1]}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+            if (rObj.resting.length > 0) {
+                const trRest = document.createElement('tr');
+                trRest.className = 'rest-row';
+                trRest.innerHTML = `<td colspan="4"><strong>รอบที่ ${rObj.round} ผู้เล่นสำรอง/พัก:</strong> ${rObj.resting.join(', ')}</td>`;
+                tbody.appendChild(trRest);
+            }
+        });
+
+        const statsDiv = document.getElementById('playerStats');
+        statsDiv.innerHTML = '';
+        Object.keys(stats).forEach(p => {
+            const box = document.createElement('div');
+            box.className = 'stat-box';
+            box.innerHTML = `<strong>${p}</strong><br>ลงแข่ง: ${stats[p].games} เกม | พัก: ${stats[p].rested} รอบ`;
+            statsDiv.appendChild(box);
+        });
+
+        document.getElementById('resultSection').classList.remove('hidden');
+        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
